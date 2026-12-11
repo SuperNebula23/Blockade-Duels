@@ -744,14 +744,15 @@
                     <button id="btn-open-lobby" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;">
                         <i class="fa-solid fa-door-open"></i> Host or Join Lobby
                     </button>
-                    <button id="btn-make-game" class="btn-success" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Make Game
-                    </button>
                 </div>
             </div>
 
             <!-- BOTTOM CONTROLS & ACTION BAR -->
             <div class="bottom-controls">
+                <button id="btn-make-game" class="btn-success" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Make Game
+                </button>
+
                 <div class="action-grid" id="action-selectors">
                     <button id="btn-act-move" class="btn-act btn-act-move-active">
                         <i class="fa-solid fa-person-walking"></i> Move Phase
@@ -2391,70 +2392,6 @@
             closeLobbyModal();
             conn.send({ type: 'START_MATCH', state, SIZE });
             showToast("Match started! Your turn first (Blue).");
-        });
-
-        function executeJoin(code) {
-            if (!code) return;
-            conn = peer.connect(code, { reliable: true });
-            conn.on('open', () => {
-                setMode('P2P');
-                state.myPlayerId = 2;
-                modeSubtitle.innerText = `Online P2P (${SIZE}x${SIZE})`;
-                updateP2PStatus("Connected", true);
-                setupP2PData();
-                closeMenu();
-                initGame();
-                showToast("Connected to opponent room!");
-            });
-            conn.on('error', () => {
-                updateP2PStatus("Error", false);
-                showToast("Could not connect to room.");
-            });
-        }
-
-        function setupP2PData() {
-            if (!conn) return;
-            conn.on('data', data => {
-                if (data.type === 'SYNC') {
-                    const prevMoves = state.moveHistory.length;
-                    SIZE = data.SIZE || SIZE;
-                    state = data.state;
-                    if (state.moveHistory.length > prevMoves) {
-                        const last = state.moveHistory[state.moveHistory.length - 1];
-                        if (last.type === 'MOVE') playMoveSound();
-                        else if (last.type === 'BLOCK') {
-                            wallAnimations[`${last.y}_${last.x}`] = 0.1;
-                            playBlockSound();
-                        }
-                    }
-                    renderBoard();
-                    updateUI();
-                    if (state.gameOver) {
-                        triggerWin(state.turn === 1 ? 2 : 1);
-                    }
-                }
-            });
-            conn.on('close', () => {
-                updateP2PStatus("Disconnected", false);
-                showToast("Opponent disconnected.");
-            });
-        }
-
-        function syncP2P() {
-            if (state.mode === 'P2P' && conn && conn.open) {
-                conn.send({ type: 'SYNC', state, SIZE });
-            }
-        }
-
-        // --- EVENT HANDLERS ---
-        document.getElementById('btn-reset').addEventListener('click', () => {
-            initGame();
-            syncP2P();
-        });
-
-        document.getElementById('btn-modal-restart').addEventListener('click', () => {
-            initGame();
-            syncP2P();
         });
 
         document.getElementById('btn-download-video').addEventListener('click', () => {
