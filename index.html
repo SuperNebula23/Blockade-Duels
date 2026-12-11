@@ -285,6 +285,46 @@
             box-shadow: 0 0 6px #10b981;
         }
 
+        .p2p-status-dot.waiting {
+            background-color: #f59e0b;
+            box-shadow: 0 0 6px #f59e0b;
+        }
+
+        /* Lobby Styles */
+        .lobby-code-box {
+            background-color: #eef2ff;
+            border: 2px dashed #818cf8;
+            border-radius: 16px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .lobby-code-text {
+            font-family: monospace;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            color: #4f46e5;
+            margin: 4px 0;
+        }
+
+        .lobby-player-slot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .lobby-player-slot.ready {
+            border-color: #10b981;
+            background-color: #ecfdf5;
+        }
+
         /* Canvas Board Container */
         .board-wrapper {
             grid-column: 1;
@@ -693,20 +733,20 @@
                 <!-- ALWAYS-VISIBLE P2P MULTIPLAYER QUICK PANEL -->
                 <div class="sidebar-p2p-card">
                     <div class="sidebar-p2p-header">
-                        <span><i class="fa-solid fa-globe"></i> Online P2P Duel</span>
+                        <span><i class="fa-solid fa-users"></i> Multiplayer Lobby</span>
                         <span id="p2p-conn-status" style="font-size: 10px; color: #64748b; font-weight: 700;">
-                            <span id="p2p-dot" class="p2p-status-dot"></span>Ready
+                            <span id="p2p-dot" class="p2p-status-dot"></span>Offline
                         </span>
                     </div>
-                    <div class="p2p-field" style="margin-top: 0;">
-                        <div id="my-code-display" class="p2p-input" style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Your Room Code">Generating...</div>
-                        <button id="btn-copy-code" class="btn-primary" style="width: auto; padding: 6px 10px; font-size: 11px;">Copy</button>
-                        <button id="btn-share-link" class="btn-header" style="height: auto; padding: 6px 10px; font-size: 11px;" title="Copy Invite Link"><i class="fa-solid fa-link"></i></button>
-                    </div>
-                    <div class="p2p-field" style="margin-top: 0;">
-                        <input id="join-code-input" type="text" placeholder="Paste friend's code..." class="p2p-input" style="font-size: 11px;">
-                        <button id="btn-join-room" class="btn-success" style="width: auto; padding: 6px 12px; font-size: 11px;">Join</button>
-                    </div>
+                    <p id="p2p-role-hint" style="font-size: 11px; color: #64748b; font-weight: 600;">
+                        Play with a friend online using a room code.
+                    </p>
+                    <button id="btn-open-lobby" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;">
+                        <i class="fa-solid fa-door-open"></i> Host or Join Lobby
+                    </button>
+                    <button id="btn-make-game" class="btn-success" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Make Game
+                    </button>
                 </div>
             </div>
 
@@ -731,17 +771,46 @@
         <div id="menu-modal" class="modal-overlay">
             <div class="modal-card">
                 <div class="modal-header">
-                    <h2 class="modal-title">Game Setup</h2>
+                    <h2 class="modal-title">Quick Settings</h2>
                     <button id="btn-close-menu" class="btn-close-modal">✕</button>
+                </div>
+
+                <!-- GAME SPEED OPTIONS -->
+                <div>
+                    <label class="setting-label">Animation Speed</label>
+                    <div class="grid-4">
+                        <button id="speed-btn-1" class="opt-btn opt-btn-selected">1x</button>
+                        <button id="speed-btn-1.5" class="opt-btn">1.5x</button>
+                        <button id="speed-btn-2" class="opt-btn">2x</button>
+                        <button id="speed-btn-3" class="opt-btn">3x</button>
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="font-size: 12px; font-weight: 800; color: #0f172a;">Want to change mode, rules, or board size?</div>
+                    <p style="font-size: 11px; color: #64748b; font-weight: 600;">Open Make Game to configure a Bot match, Pass & Play, or Multiplayer room.</p>
+                    <button id="btn-menu-to-make-game" class="btn-primary" style="padding: 10px;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Open Make Game
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAKE GAME CREATOR MODAL (BOT / LOCAL / MULTIPLAYER + RULES + SIZE) -->
+        <div id="make-game-modal" class="modal-overlay">
+            <div class="modal-card" style="max-width: 420px;">
+                <div class="modal-header">
+                    <h2 class="modal-title"><i class="fa-solid fa-wand-magic-sparkles" style="color: #10b981; margin-right: 6px;"></i>Make Game</h2>
+                    <button id="btn-close-make-game" class="btn-close-modal">✕</button>
                 </div>
 
                 <!-- OPPONENT TYPE -->
                 <div>
-                    <label class="setting-label">Opponent Type</label>
+                    <label class="setting-label">Game Style</label>
                     <div class="grid-3">
                         <button id="opp-btn-bot" class="opt-btn opt-btn-selected">VS Bot</button>
                         <button id="opp-btn-pass" class="opt-btn">Pass & Play</button>
-                        <button id="opp-btn-p2p" class="opt-btn">Online P2P</button>
+                        <button id="opp-btn-p2p" class="opt-btn">Multiplayer</button>
                     </div>
                 </div>
 
@@ -782,16 +851,108 @@
                 <div>
                     <label class="setting-label">Animation Speed</label>
                     <div class="grid-4">
-                        <button id="speed-btn-1" class="opt-btn opt-btn-selected">1x</button>
-                        <button id="speed-btn-1.5" class="opt-btn">1.5x</button>
-                        <button id="speed-btn-2" class="opt-btn">2x</button>
-                        <button id="speed-btn-3" class="opt-btn">3x</button>
+                        <button id="mg-speed-btn-1" class="opt-btn opt-btn-selected mg-speed-btn" data-mgspeed="1">1x</button>
+                        <button id="mg-speed-btn-1.5" class="opt-btn mg-speed-btn" data-mgspeed="1.5">1.5x</button>
+                        <button id="mg-speed-btn-2" class="opt-btn mg-speed-btn" data-mgspeed="2">2x</button>
+                        <button id="mg-speed-btn-3" class="opt-btn mg-speed-btn" data-mgspeed="3">3x</button>
                     </div>
                 </div>
 
-                <button id="btn-apply-settings" class="btn-primary">
-                    Start New Game with Settings
+                <button id="btn-apply-settings" class="btn-success">
+                    Create & Start Game
                 </button>
+            </div>
+        </div>
+
+        <!-- DEDICATED MULTIPLAYER LOBBY MODAL -->
+        <div id="lobby-modal" class="modal-overlay">
+            <div class="modal-card" style="max-width: 410px;">
+                <div class="modal-header">
+                    <h2 class="modal-title"><i class="fa-solid fa-users" style="color: #4f46e5; margin-right: 6px;"></i>Multiplayer Lobby</h2>
+                    <button id="btn-close-lobby" class="btn-close-modal">✕</button>
+                </div>
+
+                <!-- LOBBY VIEW 1: CHOOSE HOST OR JOIN -->
+                <div id="lobby-step-select" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="font-size: 13px; font-weight: 900; color: #0f172a;">1. Host a New Room</div>
+                        <p style="font-size: 11px; color: #64748b; font-weight: 600;">Create a room code and wait for your friend to join.</p>
+                        <button id="btn-host-lobby" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+                            <i class="fa-solid fa-crown"></i> Host Game
+                        </button>
+                    </div>
+
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="font-size: 13px; font-weight: 900; color: #0f172a;">2. Join a Friend's Room</div>
+                        <p style="font-size: 11px; color: #64748b; font-weight: 600;">Enter the room code your friend shared with you.</p>
+                        <div class="p2p-field" style="margin-top: 0;">
+                            <input id="join-code-input" type="text" placeholder="Enter code (e.g. BD-4821)" class="p2p-input" style="font-size: 13px; text-transform: uppercase;">
+                            <button id="btn-join-room" class="btn-success" style="width: auto; padding: 8px 16px; font-size: 12px;">Join</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LOBBY VIEW 2: WAITING ROOM (HOST OR GUEST) -->
+                <div id="lobby-step-room" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div class="lobby-code-box">
+                        <div style="font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: #6366f1;">Room Code</div>
+                        <div id="my-code-display" class="lobby-code-text">------</div>
+                        <div style="display: flex; gap: 8px; justify-content: center; margin-top: 6px;">
+                            <button id="btn-copy-code" class="btn-primary" style="width: auto; padding: 6px 12px; font-size: 11px;">
+                                <i class="fa-solid fa-copy"></i> Copy Code
+                            </button>
+                            <button id="btn-share-link" class="btn-header" style="height: auto; padding: 6px 12px; font-size: 11px;">
+                                <i class="fa-solid fa-link"></i> Copy Invite Link
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PLAYER SLOTS -->
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <label class="setting-label" style="margin-bottom: 0;">Players in Lobby</label>
+                        <div id="lobby-slot-p1" class="lobby-player-slot ready">
+                            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4f46e5;margin-right:8px;"></span>Player 1 (Blue - Host)</span>
+                            <span id="lobby-p1-tag" style="font-size: 11px; color: #10b981;">Ready</span>
+                        </div>
+                        <div id="lobby-slot-p2" class="lobby-player-slot">
+                            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f43f5e;margin-right:8px;"></span>Player 2 (Rose - Guest)</span>
+                            <span id="lobby-p2-tag" style="font-size: 11px; color: #f59e0b;">Waiting...</span>
+                        </div>
+                    </div>
+
+                    <!-- HOST MATCH OPTIONS -->
+                    <div id="lobby-host-controls" style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 10px;">
+                        <div>
+                            <label class="setting-label">Match Mode</label>
+                            <div class="grid-2" style="gap: 6px;">
+                                <button type="button" data-lrule="CLASSIC" class="opt-btn opt-btn-selected lobby-rule-btn" style="padding: 7px; font-size: 11px;">Classic</button>
+                                <button type="button" data-lrule="STOCK" class="opt-btn lobby-rule-btn" style="padding: 7px; font-size: 11px;">10 Blocks</button>
+                                <button type="button" data-lrule="CHOICE" class="opt-btn lobby-rule-btn" style="padding: 7px; font-size: 11px;">Move OR Place</button>
+                                <button type="button" data-lrule="SPEED" class="opt-btn lobby-rule-btn" style="padding: 7px; font-size: 11px;">Collapse Hazard</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="setting-label">Board Size</label>
+                            <div class="grid-3" style="gap: 6px;">
+                                <button type="button" data-lsize="5" class="opt-btn opt-btn-selected lobby-size-btn" style="padding: 7px; font-size: 11px;">5 x 5</button>
+                                <button type="button" data-lsize="8" class="opt-btn lobby-size-btn" style="padding: 7px; font-size: 11px;">8 x 8</button>
+                                <button type="button" data-lsize="12" class="opt-btn lobby-size-btn" style="padding: 7px; font-size: 11px;">12 x 12</button>
+                            </div>
+                        </div>
+                        <button id="btn-lobby-start" class="btn-success" disabled style="opacity: 0.5; cursor: not-allowed; padding: 12px; font-size: 13px;">
+                            Waiting for friend to join...
+                        </button>
+                    </div>
+
+                    <!-- GUEST WAITING NOTICE -->
+                    <div id="lobby-guest-notice" class="hidden" style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; text-align: center; font-size: 12px; font-weight: 700; color: #4338ca;">
+                        Connected! Waiting for the host to start the match...
+                    </div>
+
+                    <button id="btn-leave-lobby" class="btn-reset-match" style="font-size: 11px;">
+                        Leave Room
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -893,6 +1054,8 @@
         const modeSubtitle = document.getElementById('mode-subtitle');
         const winModal = document.getElementById('win-modal');
         const menuModal = document.getElementById('menu-modal');
+        const makeGameModal = document.getElementById('make-game-modal');
+        const lobbyModal = document.getElementById('lobby-modal');
         const stockP1 = document.getElementById('stock-p1');
         const stockP2 = document.getElementById('stock-p2');
 
@@ -903,6 +1066,8 @@
 
         let peer = null;
         let conn = null;
+        let currentRoomCode = '';
+        let isLobbyHost = false;
         let VIDEO_SPEED = 1;
 
         // --- ORGANIC TACTILE SOUND ENGINE (Web Audio API - No AI/Synth Beeps) ---
@@ -1610,11 +1775,18 @@
             if (state.turn === 1) {
                 b1.className = "player-badge badge-p1-active";
                 b2.className = "player-badge badge-inactive";
-                turnBadge.innerText = state.mode === 'P2P' ? (state.myPlayerId === 1 ? "YOUR TURN" : "P1 TURN") : "BLUE TURN";
+                turnBadge.innerText = state.mode === 'P2P' ? (state.myPlayerId === 1 ? "YOUR TURN (BLUE)" : "OPPONENT'S TURN (BLUE)") : "BLUE TURN";
             } else {
                 b2.className = "player-badge badge-p2-active";
                 b1.className = "player-badge badge-inactive";
-                turnBadge.innerText = state.mode === 'P2P' ? (state.myPlayerId === 2 ? "YOUR TURN" : "P2 TURN") : "ROSE TURN";
+                turnBadge.innerText = state.mode === 'P2P' ? (state.myPlayerId === 2 ? "YOUR TURN (ROSE)" : "OPPONENT'S TURN (ROSE)") : "ROSE TURN";
+            }
+
+            if (state.mode === 'P2P' && state.turn !== state.myPlayerId && !state.gameOver) {
+                btnActMove.className = "btn-act btn-act-inactive";
+                btnActWall.className = "btn-act btn-act-inactive";
+                phaseToast.innerText = "Waiting for your friend to finish their turn...";
+                return;
             }
 
             if (state.ruleSet === 'CHOICE') {
@@ -1625,22 +1797,23 @@
                     btnActWall.className = "btn-act btn-act-wall-active";
                     btnActMove.className = "btn-act btn-act-inactive";
                 }
-                phaseToast.innerText = state.choiceAction === 'MOVE' ? "Choice Mode: Tap adjacent cell to Move" : "Choice Mode: Tap open cell to Place Wall";
+                phaseToast.innerText = state.choiceAction === 'MOVE' ? "Choice Mode: Click adjacent cell to Move" : "Choice Mode: Click open cell to Place Wall";
                 return;
             }
 
             if (state.phase === 'MOVE') {
                 btnActMove.className = "btn-act btn-act-move-active";
                 btnActWall.className = "btn-act btn-act-inactive";
-                phaseToast.innerText = "Step 1: Tap adjacent cell to move token";
+                phaseToast.innerText = "Step 1: Click glowing cell next to you to move";
             } else {
                 btnActWall.className = "btn-act btn-act-wall-active";
                 btnActMove.className = "btn-act btn-act-inactive";
-                phaseToast.innerText = "Step 2: Tap any open cell to place a wall";
+                phaseToast.innerText = "Step 2: Click any open cell to place a wall";
             }
         }
 
         btnActMove.addEventListener('click', () => {
+            if (state.mode === 'P2P' && state.turn !== state.myPlayerId) return;
             if (state.ruleSet === 'CHOICE' && !state.gameOver) {
                 state.choiceAction = 'MOVE';
                 updateUI();
@@ -1649,6 +1822,7 @@
         });
 
         btnActWall.addEventListener('click', () => {
+            if (state.mode === 'P2P' && state.turn !== state.myPlayerId) return;
             if (state.ruleSet === 'CHOICE' && !state.gameOver) {
                 state.choiceAction = 'BLOCK';
                 updateUI();
@@ -1884,21 +2058,174 @@
             winModal.classList.remove('active');
         }
 
-        // --- P2P WEBRTC IMPLEMENTATION ---
-        function updateP2PStatus(text, isOnline) {
+        // --- P2P LOBBY & WEBRTC IMPLEMENTATION ---
+        function generateShortRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = 'BD-';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function updateP2PStatus(text, statusState) {
             const statusEl = document.getElementById('p2p-conn-status');
+            const hintEl = document.getElementById('p2p-role-hint');
             if (statusEl) {
-                statusEl.innerHTML = `<span class="p2p-status-dot ${isOnline ? 'online' : ''}"></span>${text}`;
-                statusEl.style.color = isOnline ? '#10b981' : '#64748b';
+                const dotClass = statusState === 'online' ? 'online' : (statusState === 'waiting' ? 'waiting' : '');
+                statusEl.innerHTML = `<span class="p2p-status-dot ${dotClass}"></span>${text}`;
+                statusEl.style.color = statusState === 'online' ? '#10b981' : (statusState === 'waiting' ? '#d97706' : '#64748b');
+            }
+            if (hintEl) {
+                if (statusState === 'online') {
+                    hintEl.innerText = state.myPlayerId === 1
+                        ? `Connected! You are Player 1 (Blue).`
+                        : `Connected! You are Player 2 (Rose).`;
+                } else if (statusState === 'waiting') {
+                    hintEl.innerText = `Room ${currentRoomCode} open. Waiting for friend...`;
+                } else {
+                    hintEl.innerText = `Play with a friend online using a room code.`;
+                }
             }
         }
 
-        function initP2P() {
-            if (peer) return;
+        function openLobbyModal() {
+            lobbyModal.classList.add('active');
+            if ((conn && conn.open) || isLobbyHost) {
+                document.getElementById('lobby-step-select').classList.add('hidden');
+                document.getElementById('lobby-step-room').classList.remove('hidden');
+            } else {
+                document.getElementById('lobby-step-select').classList.remove('hidden');
+                document.getElementById('lobby-step-room').classList.add('hidden');
+            }
+        }
+
+        function closeLobbyModal() {
+            lobbyModal.classList.remove('active');
+        }
+
+        function updateLobbyUIState(guestConnected) {
+            const slotP2 = document.getElementById('lobby-slot-p2');
+            const p2Tag = document.getElementById('lobby-p2-tag');
+            const startBtn = document.getElementById('btn-lobby-start');
+            const hostControls = document.getElementById('lobby-host-controls');
+            const guestNotice = document.getElementById('lobby-guest-notice');
+
+            document.getElementById('my-code-display').innerText = currentRoomCode || '------';
+
+            if (isLobbyHost) {
+                hostControls.classList.remove('hidden');
+                guestNotice.classList.add('hidden');
+                if (guestConnected) {
+                    slotP2.classList.add('ready');
+                    p2Tag.innerText = 'Connected!';
+                    p2Tag.style.color = '#10b981';
+                    startBtn.disabled = false;
+                    startBtn.style.opacity = '1';
+                    startBtn.style.cursor = 'pointer';
+                    startBtn.innerText = 'Start Match Now!';
+                } else {
+                    slotP2.classList.remove('ready');
+                    p2Tag.innerText = 'Waiting...';
+                    p2Tag.style.color = '#f59e0b';
+                    startBtn.disabled = true;
+                    startBtn.style.opacity = '0.5';
+                    startBtn.style.cursor = 'not-allowed';
+                    startBtn.innerText = 'Waiting for friend to join...';
+                }
+            } else {
+                hostControls.classList.add('hidden');
+                guestNotice.classList.remove('hidden');
+                slotP2.classList.add('ready');
+                p2Tag.innerText = 'Ready (You)';
+                p2Tag.style.color = '#10b981';
+            }
+        }
+
+        function hostNewLobby() {
             if (typeof Peer === 'undefined') {
-                updateP2PStatus("Offline", false);
+                showToast("Online P2P requires an active internet connection.");
                 return;
             }
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+                peer = null;
+                conn = null;
+            }
+
+            isLobbyHost = true;
+            currentRoomCode = generateShortRoomCode();
+            document.getElementById('lobby-step-select').classList.add('hidden');
+            document.getElementById('lobby-step-room').classList.remove('hidden');
+            document.getElementById('my-code-display').innerText = 'Creating...';
+            updateP2PStatus("Creating...", "waiting");
+
+            peer = new Peer(currentRoomCode, {
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' }
+                    ]
+                }
+            });
+
+            peer.on('open', id => {
+                currentRoomCode = id;
+                updateLobbyUIState(false);
+                updateP2PStatus("Waiting", "waiting");
+                showToast(`Room ${id} hosted! Share the code with your friend.`);
+            });
+
+            peer.on('connection', c => {
+                if (conn && conn.open) {
+                    c.close();
+                    return;
+                }
+                conn = c;
+                conn.on('open', () => {
+                    setMode('P2P');
+                    state.myPlayerId = 1;
+                    updateLobbyUIState(true);
+                    updateP2PStatus("Connected", "online");
+                    setupP2PData();
+                    showToast("Your friend joined the lobby!");
+                });
+            });
+
+            peer.on('error', err => {
+                console.error("PeerJS Host error:", err);
+                if (err.type === 'unavailable-id') {
+                    // Retry with a fresh short code if collision occurs
+                    hostNewLobby();
+                    return;
+                }
+                updateP2PStatus("Error", "offline");
+                showToast("Lobby error: " + (err.type || "Network issue"));
+            });
+        }
+
+        function joinP2P(rawCode) {
+            const code = (rawCode || '').trim().toUpperCase();
+            if (!code) {
+                showToast("Please enter a room code first.");
+                return;
+            }
+            if (typeof Peer === 'undefined') {
+                showToast("Online P2P requires an active internet connection.");
+                return;
+            }
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+                peer = null;
+                conn = null;
+            }
+
+            isLobbyHost = false;
+            currentRoomCode = code;
+            updateP2PStatus("Joining...", "waiting");
+            showToast(`Connecting to ${code}...`);
+
             peer = new Peer({
                 config: {
                     iceServers: [
@@ -1908,57 +2235,163 @@
                     ]
                 }
             });
-            peer.on('open', id => {
-                const codeDisplay = document.getElementById('my-code-display');
-                if (codeDisplay) codeDisplay.innerText = id;
-                updateP2PStatus("Ready", false);
+
+            peer.on('open', () => {
+                conn = peer.connect(code, { reliable: true });
+                conn.on('open', () => {
+                    setMode('P2P');
+                    state.myPlayerId = 2;
+                    document.getElementById('lobby-step-select').classList.add('hidden');
+                    document.getElementById('lobby-step-room').classList.remove('hidden');
+                    updateLobbyUIState(true);
+                    updateP2PStatus("Connected", "online");
+                    setupP2PData();
+                    showToast("Joined lobby! Waiting for host to start...");
+                });
+                conn.on('error', () => {
+                    updateP2PStatus("Failed", "offline");
+                    showToast("Could not connect to that room code.");
+                });
             });
-            peer.on('connection', c => {
-                conn = c;
-                setMode('P2P');
-                state.myPlayerId = 1;
-                modeSubtitle.innerText = `Online P2P (${SIZE}x${SIZE})`;
-                updateP2PStatus("Connected", true);
-                setupP2PData();
-                closeMenu();
-                initGame();
-                showToast("Opponent connected! Game started.");
-            });
+
             peer.on('error', err => {
-                console.error("PeerJS error:", err);
-                updateP2PStatus("Error", false);
-                showToast("P2P error: " + (err.type || "Network Error"));
+                console.error("PeerJS Join error:", err);
+                updateP2PStatus("Error", "offline");
+                showToast("Room not found or network error.");
             });
         }
 
-        function joinP2P(code) {
-            if (typeof Peer === 'undefined') {
-                showToast("P2P requires active internet connection.");
-                return;
+        function leaveLobby() {
+            if (conn) {
+                try { conn.close(); } catch (e) {}
+                conn = null;
             }
-            updateP2PStatus("Joining...", false);
-            if (!peer) {
-                peer = new Peer({
-                    config: {
-                        iceServers: [
-                            { urls: 'stun:stun.l.google.com:19302' },
-                            { urls: 'stun:stun1.l.google.com:19302' }
-                        ]
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+                peer = null;
+            }
+            isLobbyHost = false;
+            currentRoomCode = '';
+            setMode('BOT');
+            updateP2PStatus("Offline", "offline");
+            document.getElementById('lobby-step-room').classList.add('hidden');
+            document.getElementById('lobby-step-select').classList.remove('hidden');
+            initGame();
+            showToast("Left multiplayer room.");
+        }
+
+        function setupP2PData() {
+            if (!conn) return;
+            conn.on('data', data => {
+                if (data.type === 'START_MATCH') {
+                    const localId = state.myPlayerId;
+                    SIZE = data.SIZE || SIZE;
+                    state = data.state;
+                    state.mode = 'P2P';
+                    state.myPlayerId = localId;
+
+                    const midY = Math.floor(SIZE / 2);
+                    p1Visual = { x: state.p1.x, y: midY };
+                    p2Visual = { x: state.p2.x, y: midY };
+                    wallAnimations = {};
+
+                    const ruleNames = { 'CLASSIC': 'Classic', 'STOCK': '10 Block Supply', 'CHOICE': 'Move OR Place', 'SPEED': 'Collapse Hazard' };
+                    modeSubtitle.innerText = `${ruleNames[state.ruleSet] || 'Classic'} (Online P2P, ${SIZE}x${SIZE})`;
+                    setMode('P2P');
+                    hideWinModal();
+                    closeLobbyModal();
+                    closeMenu();
+                    resizeCanvas();
+                    renderBoard();
+                    updateUI();
+                    showToast(localId === 1 ? "Match started! You move first (Blue)." : "Match started! You are Rose (Player 2).");
+                } else if (data.type === 'SYNC') {
+                    const localId = state.myPlayerId;
+                    const prevMoves = state.moveHistory.length;
+                    SIZE = data.SIZE || SIZE;
+                    state = data.state;
+                    state.mode = 'P2P';
+                    state.myPlayerId = localId;
+
+                    if (state.moveHistory.length > prevMoves) {
+                        const last = state.moveHistory[state.moveHistory.length - 1];
+                        if (last.type === 'MOVE') playMoveSound();
+                        else if (last.type === 'BLOCK') {
+                            wallAnimations[`${last.y}_${last.x}`] = 0.1;
+                            playBlockSound();
+                        }
                     }
-                });
-                peer.on('open', id => {
-                    const codeDisplay = document.getElementById('my-code-display');
-                    if (codeDisplay) codeDisplay.innerText = id;
-                    executeJoin(code);
-                });
-                peer.on('error', () => {
-                    updateP2PStatus("Error", false);
-                    showToast("Connection failed. Check Code.");
-                });
-            } else {
-                executeJoin(code);
+                    renderBoard();
+                    updateUI();
+                    if (state.gameOver) {
+                        triggerWin(state.turn === 1 ? 2 : 1);
+                    }
+                }
+            });
+            conn.on('close', () => {
+                updateP2PStatus("Disconnected", "offline");
+                if (isLobbyHost) updateLobbyUIState(false);
+                showToast("Friend disconnected from the room.");
+            });
+        }
+
+        function syncP2P() {
+            if (state.mode === 'P2P' && conn && conn.open) {
+                conn.send({ type: 'SYNC', state, SIZE });
             }
         }
+
+        // --- EVENT HANDLERS ---
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            initGame();
+            if (state.mode === 'P2P' && conn && conn.open) {
+                conn.send({ type: 'START_MATCH', state, SIZE });
+            }
+        });
+
+        document.getElementById('btn-modal-restart').addEventListener('click', () => {
+            initGame();
+            if (state.mode === 'P2P' && conn && conn.open) {
+                conn.send({ type: 'START_MATCH', state, SIZE });
+            }
+        });
+
+        document.getElementById('btn-open-lobby').addEventListener('click', openLobbyModal);
+        document.getElementById('btn-close-lobby').addEventListener('click', closeLobbyModal);
+        document.getElementById('btn-host-lobby').addEventListener('click', hostNewLobby);
+        document.getElementById('btn-leave-lobby').addEventListener('click', leaveLobby);
+
+        document.querySelectorAll('.lobby-rule-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lobby-rule-btn').forEach(b => b.classList.remove('opt-btn-selected'));
+                btn.classList.add('opt-btn-selected');
+                setRuleSet(btn.dataset.lrule);
+            });
+        });
+
+        document.querySelectorAll('.lobby-size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lobby-size-btn').forEach(b => b.classList.remove('opt-btn-selected'));
+                btn.classList.add('opt-btn-selected');
+                setGridSize(parseInt(btn.dataset.lsize, 10));
+            });
+        });
+
+        document.getElementById('btn-lobby-start').addEventListener('click', () => {
+            if (!conn || !conn.open) {
+                showToast("Wait for your friend to join first!");
+                return;
+            }
+            state.mode = 'P2P';
+            state.myPlayerId = 1;
+            initGame();
+            const ruleNames = { 'CLASSIC': 'Classic', 'STOCK': '10 Block Supply', 'CHOICE': 'Move OR Place', 'SPEED': 'Collapse Hazard' };
+            modeSubtitle.innerText = `${ruleNames[state.ruleSet]} (Online P2P, ${SIZE}x${SIZE})`;
+            setMode('P2P');
+            closeLobbyModal();
+            conn.send({ type: 'START_MATCH', state, SIZE });
+            showToast("Match started! Your turn first (Blue).");
+        });
 
         function executeJoin(code) {
             if (!code) return;
@@ -2113,9 +2546,10 @@
         function setGameSpeed(spd) {
             GAME_SPEED = spd;
             document.getElementById('speed-indicator').innerText = spd + 'x';
-            document.querySelectorAll('.grid-4 .opt-btn').forEach(btn => btn.classList.remove('opt-btn-selected'));
-            const activeBtn = document.getElementById(`speed-btn-${spd}`);
-            if (activeBtn) activeBtn.classList.add('opt-btn-selected');
+            document.querySelectorAll('#menu-modal .grid-4 .opt-btn, .mg-speed-btn').forEach(btn => {
+                const val = btn.dataset.mgspeed ? parseFloat(btn.dataset.mgspeed) : parseFloat(btn.innerText);
+                btn.classList.toggle('opt-btn-selected', val === spd);
+            });
             showToast(`Game speed set to ${spd}x`);
         }
 
@@ -2130,6 +2564,10 @@
         document.getElementById('speed-btn-2').addEventListener('click', () => setGameSpeed(2));
         document.getElementById('speed-btn-3').addEventListener('click', () => setGameSpeed(3));
 
+        document.querySelectorAll('.mg-speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => setGameSpeed(parseFloat(btn.dataset.mgspeed)));
+        });
+
         // Menu Toggle
         document.getElementById('btn-open-menu').addEventListener('click', () => {
             menuModal.classList.add('active');
@@ -2140,6 +2578,22 @@
         }
 
         document.getElementById('btn-close-menu').addEventListener('click', closeMenu);
+
+        // Make Game Modal Toggle
+        function openMakeGameModal() {
+            makeGameModal.classList.add('active');
+        }
+
+        function closeMakeGameModal() {
+            makeGameModal.classList.remove('active');
+        }
+
+        document.getElementById('btn-make-game').addEventListener('click', openMakeGameModal);
+        document.getElementById('btn-close-make-game').addEventListener('click', closeMakeGameModal);
+        document.getElementById('btn-menu-to-make-game').addEventListener('click', () => {
+            closeMenu();
+            openMakeGameModal();
+        });
 
         // Settings Buttons: Grid Size
         document.getElementById('grid-btn-5').addEventListener('click', () => setGridSize(5));
@@ -2193,13 +2647,36 @@
                 document.getElementById('label-p2').innerText = "Player 2 (Rose)";
             } else if (mode === 'P2P') {
                 document.getElementById('opp-btn-p2p').classList.add('opt-btn-selected');
-                document.getElementById('label-p1').innerText = "Player 1 (Blue)";
-                document.getElementById('label-p2').innerText = "Player 2 (Rose)";
-                if (typeof Peer !== 'undefined' && !peer) initP2P();
+                if (state.myPlayerId === 1) {
+                    document.getElementById('label-p1').innerText = "Blue (You)";
+                    document.getElementById('label-p2').innerText = "Rose (Friend)";
+                } else {
+                    document.getElementById('label-p1').innerText = "Blue (Friend)";
+                    document.getElementById('label-p2').innerText = "Rose (You)";
+                }
             }
         }
 
         document.getElementById('btn-apply-settings').addEventListener('click', () => {
+            if (state.mode === 'P2P') {
+                closeMakeGameModal();
+                if (conn && conn.open && isLobbyHost) {
+                    const ruleNames = {
+                        'CLASSIC': 'Classic',
+                        'STOCK': '10 Block Supply',
+                        'CHOICE': 'Move OR Place',
+                        'SPEED': 'Collapse Hazard'
+                    };
+                    modeSubtitle.innerText = `${ruleNames[state.ruleSet]} (Online P2P, ${SIZE}x${SIZE})`;
+                    initGame();
+                    conn.send({ type: 'START_MATCH', state, SIZE });
+                    showToast("Multiplayer match started with your settings!");
+                } else {
+                    openLobbyModal();
+                }
+                return;
+            }
+
             const ruleNames = {
                 'CLASSIC': 'Classic',
                 'STOCK': '10 Block Supply',
@@ -2209,25 +2686,25 @@
             const modeNames = {
                 'BOT': 'VS Bot',
                 'LOCAL': 'Pass & Play',
-                'P2P': 'Online P2P'
+                'P2P': 'Multiplayer'
             };
             modeSubtitle.innerText = `${ruleNames[state.ruleSet]} (${modeNames[state.mode]}, ${SIZE}x${SIZE})`;
 
-            closeMenu();
+            closeMakeGameModal();
             initGame();
-            syncP2P();
+            showToast(`Started ${modeNames[state.mode]} • ${ruleNames[state.ruleSet]} (${SIZE}x${SIZE})`);
         });
 
         document.getElementById('btn-copy-code').addEventListener('click', () => {
-            const code = document.getElementById('my-code-display').innerText;
-            if (code && code !== 'Generating...') {
+            const code = currentRoomCode || document.getElementById('my-code-display').innerText;
+            if (code && code !== '------' && code !== 'Creating...') {
                 const temp = document.createElement('input');
                 temp.value = code;
                 document.body.appendChild(temp);
                 temp.select();
                 document.execCommand('copy');
                 document.body.removeChild(temp);
-                showToast("Room code copied!");
+                showToast(`Room code ${code} copied!`);
             }
         });
 
@@ -2237,9 +2714,8 @@
         });
 
         document.getElementById('btn-share-link').addEventListener('click', () => {
-            const codeDisplay = document.getElementById('my-code-display');
-            const code = codeDisplay ? codeDisplay.innerText : '';
-            const hasValidCode = code && code !== 'Generating...';
+            const code = currentRoomCode || document.getElementById('my-code-display').innerText;
+            const hasValidCode = code && code !== '------' && code !== 'Creating...';
             const url = window.location.origin + window.location.pathname + (hasValidCode ? `?room=${code}` : '');
             
             const temp = document.createElement('input');
@@ -2248,16 +2724,15 @@
             temp.select();
             document.execCommand('copy');
             document.body.removeChild(temp);
-            showToast("Share link copied!");
+            showToast("Invite link copied!");
         });
 
         window.onload = () => {
             initGame();
-            initP2P(); // Initialize P2P immediately so Room Code is always ready
             const params = new URLSearchParams(window.location.search);
             const roomCode = params.get('room');
             if (roomCode) {
-                setMode('P2P');
+                openLobbyModal();
                 document.getElementById('join-code-input').value = roomCode;
                 joinP2P(roomCode);
             }
