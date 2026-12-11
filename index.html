@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Blockade Duel</title>
-    <!-- Custom Blockade Duel SVG Favicon -->
-    <link rel="icon" href="/favicon.png">
+    <!-- Repo Favicon -->
+    <link rel="icon" type="image/png" href="favicon.png">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- PeerJS for P2P Online Play -->
@@ -761,7 +761,7 @@
                     </div>
                 </div>
 
-                <!-- TOKEN STYLE & BLOCK TEXTURE -->
+                <!-- TOKEN SHAPE -->
                 <div>
                     <label class="setting-label">Token Shape</label>
                     <div class="grid-4">
@@ -769,16 +769,6 @@
                         <button type="button" data-tokenstyle="crown" class="opt-btn token-style-btn">Crown</button>
                         <button type="button" data-tokenstyle="shield" class="opt-btn token-style-btn">Shield</button>
                         <button type="button" data-tokenstyle="robot" class="opt-btn token-style-btn">Bot</button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="setting-label">Block Texture</label>
-                    <div class="grid-4">
-                        <button type="button" data-blockstyle="stone" class="opt-btn opt-btn-selected block-style-btn">Stone</button>
-                        <button type="button" data-blockstyle="glass" class="opt-btn block-style-btn">Glass</button>
-                        <button type="button" data-blockstyle="caution" class="opt-btn block-style-btn">Caution</button>
-                        <button type="button" data-blockstyle="ice" class="opt-btn block-style-btn">Ice</button>
                     </div>
                 </div>
 
@@ -947,14 +937,14 @@
                             </div>
                         </div>
                         <button type="button" id="btn-lobby-start" class="btn-success" disabled style="opacity: 0.5; cursor: not-allowed;">
-                        Waiting for friend to join...
-                    </button>
-                    <button type="button" id="btn-lobby-rematch" class="btn-primary hidden">
-                        <i class="fa-solid fa-rotate-left"></i> Rematch Now
-                    </button>
-                </div>
+                            Waiting for friend to join...
+                        </button>
+                        <button type="button" id="btn-lobby-rematch" class="btn-primary hidden">
+                            <i class="fa-solid fa-rotate-left"></i> Rematch Now
+                        </button>
+                    </div>
 
-                <div id="lobby-guest-notice" class="hidden" style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; text-align: center; font-size: 12px; font-weight: 700; color: #4338ca;">
+                    <div id="lobby-guest-notice" class="hidden" style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; text-align: center; font-size: 12px; font-weight: 700; color: #4338ca;">
                         Connected! Waiting for the host to start the match...
                     </div>
 
@@ -1009,6 +999,10 @@
                     </div>
                 </div>
 
+                <p style="font-size: 11px; font-weight: 800; color: #4f46e5; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 7px 10px;">
+                    Use hashtag <span style="font-family: monospace;">#blockadeduels</span> when posting your clip!
+                </p>
+
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                     <button type="button" id="btn-download-video" class="btn-success">
                         <i class="fa-solid fa-download"></i> <span id="download-video-label">Download Full Match (9:16)</span>
@@ -1046,7 +1040,7 @@
         let SOUND_VOLUME = 0.8;
         let LOCAL_USERNAME = 'Player';
         let TOKEN_STYLE = 'dot';
-        let BLOCK_STYLE = 'stone';
+        let BLOCK_STYLE = 'solid';
         let pingIntervalId = null;
         let lastPingSentAt = 0;
         let currentPingMs = null;
@@ -1077,6 +1071,7 @@
         let currentRoomCode = '';
         let isLobbyHost = false;
         let recordedVideoBlob = null;
+        let replayObjectUrl = null;
         let animationFrameId = null;
         let isReRenderingReplay = false;
 
@@ -1107,7 +1102,22 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toast.classList.remove('visible');
-            }, 2200);
+            }, 2600);
+        }
+
+        function setReplayVideoBlob(blob) {
+            if (replayObjectUrl) {
+                URL.revokeObjectURL(replayObjectUrl);
+                replayObjectUrl = null;
+            }
+            recordedVideoBlob = blob;
+            const videoEl = document.getElementById('replay-video');
+            if (blob && videoEl) {
+                replayObjectUrl = URL.createObjectURL(blob);
+                videoEl.src = replayObjectUrl;
+            } else if (videoEl) {
+                videoEl.removeAttribute('src');
+            }
         }
 
         // Tactile sound effects via Web Audio API
@@ -1225,56 +1235,13 @@
                 });
             } catch (e) {}
         }
-        function drawBlockOnContext(context, x, y, w, h, radius) {
-            fillRoundedRect(context, x, y, w, h, radius, '#334155', '#1e293b', 1.5);
-            context.save();
-            context.beginPath();
-            context.roundRect ? context.roundRect(x, y, w, h, radius) : context.rect(x, y, w, h);
-            context.clip();
 
-            if (BLOCK_STYLE === 'glass') {
-                context.fillStyle = 'rgba(148, 163, 184, 0.45)';
-                context.fillRect(x, y, w, h);
-                context.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-                context.lineWidth = Math.max(1.5, w * 0.08);
-                context.beginPath();
-                context.moveTo(x + w * 0.15, y + h * 0.8);
-                context.lineTo(x + w * 0.75, y + h * 0.15);
-                context.stroke();
-            } else if (BLOCK_STYLE === 'caution') {
-                context.fillStyle = '#f59e0b';
-                context.fillRect(x, y, w, h);
-                context.fillStyle = '#1e293b';
-                const stripe = Math.max(4, w * 0.22);
-                for (let sx = -h; sx < w + h; sx += stripe * 2) {
-                    context.beginPath();
-                    context.moveTo(x + sx, y);
-                    context.lineTo(x + sx + stripe, y);
-                    context.lineTo(x + sx + stripe - h, y + h);
-                    context.lineTo(x + sx - h, y + h);
-                    context.closePath();
-                    context.fill();
-                }
-            } else if (BLOCK_STYLE === 'ice') {
-                context.fillStyle = '#38bdf8';
-                context.fillRect(x, y, w, h);
-                context.strokeStyle = 'rgba(224, 242, 254, 0.85)';
-                context.lineWidth = Math.max(1.5, w * 0.07);
-                context.beginPath();
-                context.moveTo(x + w * 0.2, y + h * 0.25);
-                context.lineTo(x + w * 0.55, y + h * 0.55);
-                context.lineTo(x + w * 0.8, y + h * 0.35);
-                context.stroke();
-            }
-            context.restore();
-        }
-
-        function drawPieceOnContext(context, c, r, color, cellSize) {
+        function drawPieceOnContext(context, c, r, color, cellSize, shape = 'dot') {
             const centerX = c * cellSize + cellSize / 2;
             const centerY = r * cellSize + cellSize / 2;
             const radius = Math.max(4, (cellSize / 2) - (cellSize * 0.16));
 
-            if (TOKEN_STYLE === 'shield') {
+            if (shape === 'shield') {
                 context.beginPath();
                 context.moveTo(centerX, centerY - radius);
                 context.lineTo(centerX + radius * 0.9, centerY - radius * 0.45);
@@ -1291,7 +1258,7 @@
                 return;
             }
 
-            if (TOKEN_STYLE === 'crown') {
+            if (shape === 'crown') {
                 context.beginPath();
                 context.moveTo(centerX - radius * 0.9, centerY + radius * 0.7);
                 context.lineTo(centerX - radius * 0.95, centerY - radius * 0.55);
@@ -1309,7 +1276,7 @@
                 return;
             }
 
-            if (TOKEN_STYLE === 'robot') {
+            if (shape === 'robot') {
                 const boxW = radius * 1.65;
                 const boxH = radius * 1.45;
                 fillRoundedRect(context, centerX - boxW / 2, centerY - boxH / 2 + radius * 0.1, boxW, boxH, radius * 0.35, color, '#ffffff', Math.max(2, cellSize * 0.05));
@@ -1329,6 +1296,17 @@
             context.lineWidth = Math.max(2, cellSize * 0.06);
             context.strokeStyle = '#ffffff';
             context.stroke();
+        }
+
+        function getPlayerTokenShape(playerNum) {
+            const isMyPlayer = state.mode === 'P2P'
+                ? state.myPlayerId === playerNum
+                : playerNum === 1;
+            return isMyPlayer ? TOKEN_STYLE : 'dot';
+        }
+
+        function drawBlockOnContext(context, x, y, width, height, radius) {
+            fillRoundedRect(context, x, y, width, height, radius, '#334155', '#1e293b', 1.5);
         }
 
         function renderBoard() {
@@ -1393,8 +1371,16 @@
                 }
             }
 
-            drawPieceOnContext(ctx, p1Visual.x, p1Visual.y, '#4f46e5', cellSize);
-            drawPieceOnContext(ctx, p2Visual.x, p2Visual.y, '#f43f5e', cellSize);
+            drawPieceOnContext(ctx, p1Visual.x, p1Visual.y, '#4f46e5', cellSize, getPlayerTokenShape(1));
+            drawPieceOnContext(ctx, p2Visual.x, p2Visual.y, '#f43f5e', cellSize, getPlayerTokenShape(2));
+        }
+
+        function isOccupied(x, y) {
+            if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) return true;
+            if (state.grid[y][x] === CELL_BLOCK) return true;
+            if (state.p1.x === x && state.p1.y === y) return true;
+            if (state.p2.x === x && state.p2.y === y) return true;
+            return false;
         }
 
         function resizeCanvas() {
@@ -1456,7 +1442,7 @@
             state.gameOver = false;
             state.turnCount = 0;
             state.moveHistory = [];
-            recordedVideoBlob = null;
+            setReplayVideoBlob(null);
 
             hideWinModal();
             updateSubtitle();
@@ -1504,98 +1490,15 @@
             step();
         }
 
-        function renderBoard() {
-            const rect = canvas.getBoundingClientRect();
-            const width = rect.width;
-            const height = rect.height;
-            if (!width || !height || !state.grid || state.grid.length !== SIZE) return;
-
-            const cellSize = width / SIZE;
-            const cellRadius = Math.max(3, Math.floor(cellSize * 0.18));
-
-            ctx.clearRect(0, 0, width, height);
-
-            const lerpSpeed = Math.min(1, 0.25 * GAME_SPEED);
-            p1Visual.x += (state.p1.x - p1Visual.x) * lerpSpeed;
-            p1Visual.y += (state.p1.y - p1Visual.y) * lerpSpeed;
-            p2Visual.x += (state.p2.x - p2Visual.x) * lerpSpeed;
-            p2Visual.y += (state.p2.y - p2Visual.y) * lerpSpeed;
-
-            const time = Date.now() * 0.004 * GAME_SPEED;
-            const currP = state.turn === 1 ? state.p1 : state.p2;
-            const isMyTurn = (state.mode === 'LOCAL') ||
-                             (state.mode === 'BOT' && state.turn === 1) ||
-                             (state.mode === 'P2P' && state.turn === state.myPlayerId);
-            const activeAction = state.ruleSet === 'CHOICE' ? state.choiceAction : state.phase;
-
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    const x = c * cellSize;
-                    const y = r * cellSize;
-                    const padding = Math.max(1.5, cellSize * 0.04);
-                    const drawWidth = cellSize - padding * 2;
-                    const drawHeight = cellSize - padding * 2;
-
-                    fillRoundedRect(ctx, x + padding, y + padding, drawWidth, drawHeight, cellRadius, '#f1f5f9', '#cbd5e1', 1.5);
-
-                    if (state.grid[r][c] === CELL_BLOCK) {
-                        const key = `${r}_${c}`;
-                        const scale = wallAnimations[key] !== undefined ? wallAnimations[key] : 1;
-                        const w = drawWidth * scale;
-                        const h = drawHeight * scale;
-                        const ox = x + padding + (drawWidth - w) / 2;
-                        const oy = y + padding + (drawHeight - h) / 2;
-                        fillRoundedRect(ctx, ox, oy, w, h, Math.max(2, cellRadius * scale), '#334155', '#1e293b', 1.5);
-                    }
-
-                    if (isMyTurn && !state.gameOver) {
-                        if (activeAction === 'MOVE') {
-                            const dist = Math.abs(currP.x - c) + Math.abs(currP.y - r);
-                            if (dist === 1 && !isOccupied(c, r)) {
-                                const alpha = 0.28 + Math.sin(time + c + r) * 0.12;
-                                fillRoundedRect(ctx, x + padding, y + padding, drawWidth, drawHeight, cellRadius, `rgba(79, 70, 229, ${alpha})`, '#4f46e5', 2);
-                            }
-                        } else if (activeAction === 'BLOCK') {
-                            const canPlace = (state.ruleSet !== 'STOCK' || currP.blocksLeft > 0);
-                            if (canPlace && !isOccupied(c, r)) {
-                                const alpha = 0.3 + Math.cos(time + c + r) * 0.1;
-                                fillRoundedRect(ctx, x + padding, y + padding, drawWidth, drawHeight, cellRadius, `rgba(244, 63, 94, ${alpha})`, '#f43f5e', 2);
-                            }
-                        }
-                    }
-                }
-            }
-
-            drawPiece(p1Visual.x, p1Visual.y, '#4f46e5', cellSize);
-            drawPiece(p2Visual.x, p2Visual.y, '#f43f5e', cellSize);
-        }
-
-        function drawPiece(c, r, color, cellSize) {
-            const centerX = c * cellSize + cellSize / 2;
-            const centerY = r * cellSize + cellSize / 2;
-            const radius = Math.max(4, (cellSize / 2) - (cellSize * 0.16));
-
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-            ctx.fillStyle = color;
-            ctx.fill();
-            ctx.lineWidth = Math.max(2, cellSize * 0.06);
-            ctx.strokeStyle = '#ffffff';
-            ctx.stroke();
-        }
-
-        function isOccupied(x, y) {
-            if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) return true;
-            if (state.grid[y][x] === CELL_BLOCK) return true;
-            if (state.p1.x === x && state.p1.y === y) return true;
-            if (state.p2.x === x && state.p2.y === y) return true;
-            return false;
-        }
-
-        canvas.addEventListener('click', handlePointerInput);
+        let lastTouchTime = 0;
+        canvas.addEventListener('click', (e) => {
+            if (Date.now() - lastTouchTime < 400) return;
+            handlePointerInput(e);
+        });
         canvas.addEventListener('touchstart', (e) => {
             if (!e.touches || !e.touches.length) return;
             e.preventDefault();
+            lastTouchTime = Date.now();
             handlePointerInput(e.touches[0]);
         }, { passive: false });
 
@@ -1789,7 +1692,7 @@
                         if (d.x < 0 || d.x >= SIZE || d.y < 0 || d.y >= SIZE) continue;
                         if (state.grid[d.y][d.x] === CELL_BLOCK) continue;
                         if (distArr[d.y][d.x] > nextD) {
-                            distArr[d.x ? d.y : d.y][d.x] = nextD;
+                            distArr[d.y][d.x] = nextD;
                             q.push(d);
                         }
                     }
@@ -1824,7 +1727,6 @@
                 }
             };
 
-            // Prioritize squares adjacent to the player, then within 2-3 steps, then all open cells if board is tight
             const pMoves = getLegalMoves(player.x, player.y);
             for (const m of pMoves) addCandidate(m.x, m.y);
 
@@ -1836,7 +1738,7 @@
                 }
             }
 
-            if (candidates.length === 0 || candidates.length < 6) {
+            if (candidates.length < 6) {
                 for (let r = 0; r < SIZE; r++) {
                     for (let c = 0; c < SIZE; c++) {
                         addCandidate(c, r);
@@ -1854,11 +1756,9 @@
             const pExits = getLegalMoves(player.x, player.y).length;
             const { botOwned, playerOwned } = countStrictlyOwnedTerritory();
 
-            // Penalty if either side has zero immediate exits
             const botDeadPenalty = bExits === 0 ? -10000 : 0;
             const playerWinBonus = pExits === 0 ? 10000 : 0;
 
-            // Center bias prevents hugging walls early on larger boards
             const center = (SIZE - 1) / 2;
             const botCenterDist = Math.abs(bot.x - center) + Math.abs(bot.y - center);
             const centerBonus = -botCenterDist * 0.4;
@@ -1894,7 +1794,6 @@
 
             const chooseBestMove = (moves) => {
                 if (BOT_DIFFICULTY === 'CASUAL') {
-                    // Casual bot avoids walking straight into a dead end when another move is open
                     const nonDead = moves.filter(m => {
                         const prevX = bot.x, prevY = bot.y;
                         bot.x = m.x; bot.y = m.y;
@@ -1914,7 +1813,6 @@
                     bot.x = m.x; bot.y = m.y;
                     let score = evaluatePosition(bot, player);
 
-                    // Tactical / Trapper lookahead: check if placing a wall after this move can trap the player
                     if (BOT_DIFFICULTY === 'TRAPPER' && (state.ruleSet !== 'STOCK' || bot.blocksLeft > 0)) {
                         const wallCands = getWallCandidates(player, bot).slice(0, 14);
                         let bestAfterWall = score;
@@ -1955,7 +1853,6 @@
                     state.grid[cell.y][cell.x] = CELL_BLOCK;
                     let score = evaluatePosition(bot, player);
 
-                    // In Trapper mode, look one reply ahead to see if player has a forced response
                     if (BOT_DIFFICULTY === 'TRAPPER') {
                         const pNextMoves = getLegalMoves(player.x, player.y);
                         if (pNextMoves.length > 0 && pNextMoves.length <= 3) {
@@ -1984,7 +1881,7 @@
             if (state.ruleSet === 'CHOICE') {
                 const botMoves = getLegalMoves(bot.x, bot.y);
                 const playerMoves = getLegalMoves(player.x, player.y);
-                const canBlock = state.ruleSet !== 'STOCK' || bot.blocksLeft > 0;
+                const canBlock = bot.blocksLeft > 0;
 
                 if (canBlock && botMoves.length > 0) {
                     const bestMove = chooseBestMove(botMoves);
@@ -2006,7 +1903,6 @@
                         : (blockScore > moveScore);
 
                     if (shouldBlock && bestBlock) {
-                        if (state.ruleSet === 'STOCK') bot.blocksLeft--;
                         state.grid[bestBlock.y][bestBlock.x] = CELL_BLOCK;
                         wallAnimations[`${bestBlock.y}_${bestBlock.x}`] = 0.1;
                         playBlockSound();
@@ -2026,7 +1922,6 @@
                 } else if (canBlock) {
                     const target = chooseBestBlock();
                     if (target) {
-                        if (state.ruleSet === 'STOCK') bot.blocksLeft--;
                         state.grid[target.y][target.x] = CELL_BLOCK;
                         wallAnimations[`${target.y}_${target.x}`] = 0.1;
                         playBlockSound();
@@ -2259,10 +2154,10 @@
 
             const tokenRadius = Math.max(6, (cellSize / 2) - (cellSize * 0.15));
 
-            const drawExportPiece = (p, color) => {
+            const drawExportPiece = (p, color, shape) => {
                 const centerX = boardX + p.x * cellSize + cellSize / 2;
                 const centerY = boardY + p.y * cellSize + cellSize / 2;
-                if (TOKEN_STYLE === 'shield') {
+                if (shape === 'shield') {
                     exportCtx.beginPath();
                     exportCtx.moveTo(centerX, centerY - tokenRadius);
                     exportCtx.lineTo(centerX + tokenRadius * 0.9, centerY - tokenRadius * 0.45);
@@ -2278,7 +2173,7 @@
                     exportCtx.stroke();
                     return;
                 }
-                if (TOKEN_STYLE === 'crown') {
+                if (shape === 'crown') {
                     exportCtx.beginPath();
                     exportCtx.moveTo(centerX - tokenRadius * 0.9, centerY + tokenRadius * 0.7);
                     exportCtx.lineTo(centerX - tokenRadius * 0.95, centerY - tokenRadius * 0.55);
@@ -2295,7 +2190,7 @@
                     exportCtx.stroke();
                     return;
                 }
-                if (TOKEN_STYLE === 'robot') {
+                if (shape === 'robot') {
                     const boxW = tokenRadius * 1.65;
                     const boxH = tokenRadius * 1.45;
                     fillRoundedRect(exportCtx, centerX - boxW / 2, centerY - boxH / 2 + tokenRadius * 0.1, boxW, boxH, tokenRadius * 0.35, color, '#ffffff', Math.max(4, cellSize * 0.06));
@@ -2316,8 +2211,8 @@
                 exportCtx.stroke();
             };
 
-            drawExportPiece(simP1, '#4f46e5');
-            drawExportPiece(simP2, '#f43f5e');
+            drawExportPiece(simP1, '#4f46e5', getPlayerTokenShape(1));
+            drawExportPiece(simP2, '#f43f5e', getPlayerTokenShape(2));
 
             const captionText = (document.getElementById('video-caption-input')?.value || '').trim();
             if (captionText) {
@@ -2330,6 +2225,7 @@
                 exportCtx.fillText(captionText, outW / 2, captionY + (isSquare ? 10 : 12));
             }
         }
+
         document.querySelectorAll('.vformat-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 VIDEO_FORMAT = btn.dataset.vformat;
@@ -2368,19 +2264,14 @@
             }
 
             const rawCaption = (document.getElementById('video-caption-input')?.value || '').trim();
-            const fullCaption = `${rawCaption ? rawCaption + ' ' : ''}#BlockadeDuel #StrategyGame #Shorts`;
+            const fullCaption = `${rawCaption ? rawCaption + ' ' : ''}#blockadeduels`;
             const extTag = VIDEO_FORMAT === '1:1' ? '1x1' : '9x16';
             const fileName = `blockade_duel_${extTag}_${VIDEO_SPEED}x_${Date.now()}.webm`;
             const videoFile = new File([recordedVideoBlob], fileName, { type: 'video/webm' });
 
-            try {
-                const temp = document.createElement('input');
-                temp.value = fullCaption;
-                document.body.appendChild(temp);
-                temp.select();
-                document.execCommand('copy');
-                document.body.removeChild(temp);
-            } catch (e) {}
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullCaption).catch(() => {});
+            }
 
             if (navigator.canShare && navigator.canShare({ files: [videoFile] })) {
                 try {
@@ -2389,18 +2280,21 @@
                         title: 'Blockade Duel Match',
                         text: fullCaption
                     });
+                    showToast("Use hashtag #blockadeduels on your post!");
                     return;
                 } catch (err) {
                     if (err.name === 'AbortError') return;
                 }
             }
 
+            const tempUrl = URL.createObjectURL(recordedVideoBlob);
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(recordedVideoBlob);
+            a.href = tempUrl;
             a.download = fileName;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(tempUrl), 5000);
 
             const uploadUrls = {
                 youtube: 'https://www.youtube.com/upload',
@@ -2413,7 +2307,7 @@
                 instagram: 'Instagram'
             };
 
-            showToast(`Video saved & caption copied! Opening ${platformNames[platform]}...`);
+            showToast(`Video saved! Use hashtag #blockadeduels on ${platformNames[platform]}.`);
             window.open(uploadUrls[platform], '_blank', 'noopener,noreferrer');
         }
 
@@ -2496,9 +2390,7 @@
 
                 const stoppedPromise = new Promise(resolve => {
                     recorder.onstop = () => {
-                        recordedVideoBlob = new Blob(chunks, { type: 'video/webm' });
-                        const videoEl = document.getElementById('replay-video');
-                        if (videoEl) videoEl.src = URL.createObjectURL(recordedVideoBlob);
+                        setReplayVideoBlob(new Blob(chunks, { type: 'video/webm' }));
                         resolve();
                     };
                 });
@@ -2567,7 +2459,6 @@
             }
         }
 
-        // Caption Done button & Enter key trigger replay render
         document.getElementById('btn-caption-done').addEventListener('click', () => {
             if (state.gameOver) renderFullFightVideo();
         });
@@ -2593,19 +2484,21 @@
                 return;
             }
             if (recordedVideoBlob) {
+                const tempUrl = URL.createObjectURL(recordedVideoBlob);
                 const a = document.createElement('a');
-                a.href = URL.createObjectURL(recordedVideoBlob);
+                a.href = tempUrl;
                 a.download = `blockade_duel_${VIDEO_SPEED}x_${Date.now()}.webm`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(tempUrl), 5000);
+                showToast("Don't forget hashtag #blockadeduels!");
             } else {
                 showToast("Rendering full fight replay...");
                 renderFullFightVideo();
             }
         });
 
-        // P2P Lobby Logic
         function generateShortRoomCode() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = 'BD-';
@@ -2886,8 +2779,12 @@
                         else if (last.type === 'BLOCK') {
                             wallAnimations[`${last.y}_${last.x}`] = 0.1;
                             playBlockSound();
+                        } else if (last.type === 'COLLAPSE') {
+                            delete wallAnimations[`${last.y}_${last.x}`];
+                            playCollapseSound();
                         }
                     }
+                    updateSubtitle();
                     updateUI();
                     if (state.gameOver) {
                         triggerWin(state.turn === 1 ? 2 : 1);
@@ -2909,7 +2806,6 @@
             }
         }
 
-        // Button & Modal Listeners
         document.getElementById('btn-reset').addEventListener('click', () => {
             initGame();
             if (state.mode === 'P2P' && conn && conn.open) {
@@ -2990,23 +2886,23 @@
 
             if (mode === 'BOT') {
                 document.getElementById('opp-btn-bot').classList.add('opt-btn-selected');
-                document.getElementById('label-p1').innerText = "Player (Blue)";
+                document.getElementById('label-p1').innerText = `${LOCAL_USERNAME} (Blue)`;
                 document.getElementById('label-p2').innerText = "Bot (Rose)";
                 if (diffSection) diffSection.classList.remove('hidden');
             } else if (mode === 'LOCAL') {
                 document.getElementById('opp-btn-pass').classList.add('opt-btn-selected');
-                document.getElementById('label-p1').innerText = "Player 1 (Blue)";
+                document.getElementById('label-p1').innerText = `${LOCAL_USERNAME} 1 (Blue)`;
                 document.getElementById('label-p2').innerText = "Player 2 (Rose)";
                 if (diffSection) diffSection.classList.add('hidden');
             } else if (mode === 'P2P') {
                 document.getElementById('opp-btn-p2p').classList.add('opt-btn-selected');
                 if (diffSection) diffSection.classList.add('hidden');
                 if (state.myPlayerId === 1) {
-                    document.getElementById('label-p1').innerText = "Blue (You)";
-                    document.getElementById('label-p2').innerText = "Rose (Friend)";
+                    document.getElementById('label-p1').innerText = `${LOCAL_USERNAME} (Blue, You)`;
+                    document.getElementById('label-p2').innerText = "Friend (Rose)";
                 } else {
-                    document.getElementById('label-p1').innerText = "Blue (Friend)";
-                    document.getElementById('label-p2').innerText = "Rose (You)";
+                    document.getElementById('label-p1').innerText = "Friend (Blue)";
+                    document.getElementById('label-p2').innerText = `${LOCAL_USERNAME} (Rose, You)`;
                 }
             }
         }
@@ -3031,12 +2927,9 @@
         document.getElementById('btn-copy-code').addEventListener('click', () => {
             const code = currentRoomCode || document.getElementById('my-code-display').innerText;
             if (code && code !== '------' && code !== 'Creating...') {
-                const temp = document.createElement('input');
-                temp.value = code;
-                document.body.appendChild(temp);
-                temp.select();
-                document.execCommand('copy');
-                document.body.removeChild(temp);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(code).catch(() => {});
+                }
                 showToast(`Room code ${code} copied!`);
             }
         });
@@ -3050,16 +2943,134 @@
             const code = currentRoomCode || document.getElementById('my-code-display').innerText;
             const hasValidCode = code && code !== '------' && code !== 'Creating...';
             const url = window.location.origin + window.location.pathname + (hasValidCode ? `?room=${code}` : '');
-            const temp = document.createElement('input');
-            temp.value = url;
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand('copy');
-            document.body.removeChild(temp);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).catch(() => {});
+            }
             showToast("Invite link copied!");
         });
 
-        window.onload = () => {
+        document.getElementById('btn-open-menu').addEventListener('click', () => menuModal.classList.add('active'));
+        document.getElementById('btn-close-menu').addEventListener('click', closeMenu);
+        function closeMenu() { menuModal.classList.remove('active'); }
+
+        document.getElementById('btn-make-game').addEventListener('click', openMakeGameModal);
+        document.getElementById('btn-close-make-game').addEventListener('click', closeMakeGameModal);
+        document.getElementById('btn-menu-to-make-game').addEventListener('click', () => {
+            closeMenu();
+            openMakeGameModal();
+        });
+        function openMakeGameModal() { makeGameModal.classList.add('active'); }
+        function closeMakeGameModal() { makeGameModal.classList.remove('active'); }
+
+        menuModal.addEventListener('click', (e) => {
+            if (e.target === menuModal) closeMenu();
+        });
+        makeGameModal.addEventListener('click', (e) => {
+            if (e.target === makeGameModal) closeMakeGameModal();
+        });
+        lobbyModal.addEventListener('click', (e) => {
+            if (e.target === lobbyModal) closeLobbyModal();
+        });
+        winModal.addEventListener('click', (e) => {
+            if (e.target === winModal) hideWinModal();
+        });
+
+        document.getElementById('grid-btn-5').addEventListener('click', () => setGridSize(5));
+        document.getElementById('grid-btn-8').addEventListener('click', () => setGridSize(8));
+        document.getElementById('grid-btn-12').addEventListener('click', () => setGridSize(12));
+
+        document.querySelectorAll('.lobby-size-btn').forEach(btn => {
+            btn.addEventListener('click', () => setGridSize(parseInt(btn.dataset.lsize, 10)));
+        });
+
+        function setGridSize(sz) {
+            SIZE = sz;
+            document.querySelectorAll('#grid-btn-5, #grid-btn-8, #grid-btn-12, .lobby-size-btn').forEach(btn => {
+                const btnSize = btn.dataset.lsize
+                    ? parseInt(btn.dataset.lsize, 10)
+                    : parseInt(btn.id.replace('grid-btn-', ''), 10);
+                btn.classList.toggle('opt-btn-selected', btnSize === sz);
+            });
+            showToast(`Board size set to ${sz}x${sz}`);
+        }
+
+        document.getElementById('rule-btn-classic').addEventListener('click', () => setRuleSet('CLASSIC'));
+        document.getElementById('rule-btn-stock').addEventListener('click', () => setRuleSet('STOCK'));
+        document.getElementById('rule-btn-choice').addEventListener('click', () => setRuleSet('CHOICE'));
+        document.getElementById('rule-btn-speed').addEventListener('click', () => setRuleSet('SPEED'));
+
+        document.querySelectorAll('.lobby-rule-btn').forEach(btn => {
+            btn.addEventListener('click', () => setRuleSet(btn.dataset.lrule));
+        });
+
+        function setRuleSet(rule) {
+            state.ruleSet = rule;
+            document.querySelectorAll('.rule-card').forEach(btn => btn.classList.remove('rule-card-selected'));
+            const ids = {
+                'CLASSIC': 'rule-btn-classic',
+                'STOCK': 'rule-btn-stock',
+                'CHOICE': 'rule-btn-choice',
+                'SPEED': 'rule-btn-speed'
+            };
+            const activeBtn = document.getElementById(ids[rule]);
+            if (activeBtn) activeBtn.classList.add('rule-card-selected');
+            document.querySelectorAll('.lobby-rule-btn').forEach(btn => {
+                btn.classList.toggle('opt-btn-selected', btn.dataset.lrule === rule);
+            });
+        }
+
+        document.querySelectorAll('.bot-diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                BOT_DIFFICULTY = btn.dataset.botdiff;
+                document.querySelectorAll('.bot-diff-btn').forEach(b => {
+                    b.classList.toggle('opt-btn-selected', b.dataset.botdiff === BOT_DIFFICULTY);
+                });
+                updateSubtitle();
+                showToast(`Bot difficulty: ${BOT_DIFFICULTY.toLowerCase()}`);
+            });
+        });
+
+        function setGameSpeed(spd) {
+            GAME_SPEED = spd;
+            const speedIndicator = document.getElementById('speed-indicator');
+            if (speedIndicator) speedIndicator.innerText = spd + 'x';
+            document.querySelectorAll('#menu-modal .grid-4 .opt-btn, .mg-speed-btn').forEach(btn => {
+                const val = btn.dataset.mgspeed ? parseFloat(btn.dataset.mgspeed) : parseFloat(btn.innerText);
+                btn.classList.toggle('opt-btn-selected', val === spd);
+            });
+            showToast(`Game speed set to ${spd}x`);
+        }
+
+        document.getElementById('btn-speed-toggle').addEventListener('click', () => {
+            const speeds = [1, 1.5, 2, 3];
+            const nextIdx = (speeds.indexOf(GAME_SPEED) + 1) % speeds.length;
+            setGameSpeed(speeds[nextIdx]);
+        });
+
+        document.getElementById('speed-btn-1').addEventListener('click', () => setGameSpeed(1));
+        document.getElementById('speed-btn-1.5').addEventListener('click', () => setGameSpeed(1.5));
+        document.getElementById('speed-btn-2').addEventListener('click', () => setGameSpeed(2));
+        document.getElementById('speed-btn-3').addEventListener('click', () => setGameSpeed(3));
+
+        document.querySelectorAll('.mg-speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => setGameSpeed(parseFloat(btn.dataset.mgspeed)));
+        });
+
+        document.getElementById('btn-lobby-start').addEventListener('click', () => {
+            if (!conn || !conn.open) {
+                showToast("Wait for your friend to join first!");
+                return;
+            }
+            state.mode = 'P2P';
+            state.myPlayerId = 1;
+            initGame();
+            setMode('P2P');
+            closeLobbyModal();
+            conn.send({ type: 'START_MATCH', state, SIZE });
+            showToast("Match started! Your turn first (Blue).");
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
             const nameInput = document.getElementById('local-username-input');
             if (nameInput) nameInput.value = LOCAL_USERNAME;
             updateSoundControlsUI();
@@ -3072,7 +3083,7 @@
                 document.getElementById('join-code-input').value = roomCode;
                 joinP2P(roomCode);
             }
-        };
+        });
     </script>
 </body>
 </html>
